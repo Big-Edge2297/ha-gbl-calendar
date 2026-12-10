@@ -1,0 +1,13 @@
+{
+  "domain": "gbl_calendar",
+  "name": "GBL Basketball Calendar",
+  "categories": ["productivity_information.calendars_todos"],
+  "codeowners": ["@Big-Edge2297"],
+  "config_flow": true,
+  "documentation": "https://github.com/Big-Edge2297/ha-gbl-calendar",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Big-Edge2297/ha-gbl-calendar/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

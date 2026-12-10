@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="ball"><circle cx="256" cy="300" r="128"/></clipPath>
+  </defs>
+  <!-- calendar page -->
+  <rect x="40" y="76" width="432" height="400" rx="60" fill="#ffffff" stroke="#14213d" stroke-width="16"/>
+  <path d="M40 136 a60 60 0 0 1 60 -60 h312 a60 60 0 0 1 60 60 v20 h-432z" fill="#1c4fd8" stroke="#14213d" stroke-width="16" stroke-linejoin="round"/>
+  <rect x="128" y="36" width="36" height="84" rx="18" fill="#14213d"/>
+  <rect x="348" y="36" width="36" height="84" rx="18" fill="#14213d"/>
+  <!-- basketball -->
+  <circle cx="256" cy="300" r="128" fill="#f28c28" stroke="#14213d" stroke-width="14"/>
+  <g clip-path="url(#ball)" fill="none" stroke="#14213d" stroke-width="12" stroke-linecap="round">
+    <line x1="256" y1="160" x2="256" y2="440"/>
+    <line x1="116" y1="300" x2="396" y2="300"/>
+    <path d="M168 196 C 214 250, 214 350, 168 404"/>
+    <path d="M344 196 C 298 250, 298 350, 344 404"/>
+  </g>
+</svg>

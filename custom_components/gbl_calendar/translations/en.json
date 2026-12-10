@@ -1,0 +1,73 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "There is already a calendar for this team.",
+      "cannot_connect": "Could not reach esake.gr to get the list of teams. Check your internet connection and try again."
+    },
+    "error": {
+      "no_competitions": "Pick at least one kind of game.",
+      "unknown_team": "This team is not in the current season."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "competitions": "Games to include",
+          "name_language": "Team names",
+          "team_id": "Team"
+        },
+        "data_description": {
+          "competitions": "Only the games you pick are added to the calendar. You can change this later.",
+          "name_language": "How team names are written in event titles.",
+          "team_id": "The calendar shows this team's games of this season and the last one."
+        },
+        "description": "Adds the games of a Stoiximan Greek Basketball League team to a calendar, with official tip-off times shown in your time zone.",
+        "title": "Set up your GBL calendar"
+      }
+    }
+  },
+  "entity": {
+    "calendar": {
+      "schedule": {
+        "name": "Schedule"
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Could not fetch the schedule from esake.gr, and no cached copy is available."
+    }
+  },
+  "options": {
+    "error": {
+      "no_competitions": "Pick at least one kind of game."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "competitions": "Games to include",
+          "name_language": "Team names"
+        },
+        "data_description": {
+          "competitions": "Only the games you pick are added to the calendar.",
+          "name_language": "How team names are written in event titles."
+        },
+        "title": "Calendar options"
+      }
+    }
+  },
+  "selector": {
+    "competitions": {
+      "options": {
+        "league": "Regular season",
+        "playoffs": "Playoffs",
+        "super_cup": "Super Cup"
+      }
+    },
+    "name_language": {
+      "options": {
+        "el": "Greek, as on esake.gr (ΟΛΥΜΠΙΑΚΟΣ)",
+        "en": "English (Olympiacos)"
+      }
+    }
+  }
+}

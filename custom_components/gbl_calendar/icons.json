@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "calendar": {
+      "schedule": {
+        "default": "mdi:basketball"
+      }
+    }
+  }
+}

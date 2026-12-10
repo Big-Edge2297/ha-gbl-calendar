@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="256" viewBox="0 0 800 256">
+  <image href="icon.svg" x="0" y="0" width="256" height="256"/>
+  <text x="288" y="128" font-family="Archivo Black" font-size="104" fill="#14213d">GBL</text>
+  <text x="290" y="212" font-family="Archivo Black" font-size="66" fill="#1c4fd8">CALENDAR</text>
+</svg>

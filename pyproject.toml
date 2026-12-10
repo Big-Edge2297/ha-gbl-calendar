@@ -1,0 +1,57 @@
+[project]
+name = "ha-gbl-calendar"
+version = "0.1.0"
+description = "Home Assistant custom integration: Stoiximan Greek Basketball League team calendar"
+requires-python = ">=3.13"
+license = "MIT"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "--cov=custom_components.gbl_calendar --cov-report=term-missing"
+
+[tool.coverage.report]
+fail_under = 95
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+  "A",    # builtins
+  "ASYNC",
+  "B",    # bugbear
+  "C4",
+  "D",    # docstrings
+  "E",
+  "F",
+  "I",    # isort
+  "PERF",
+  "PL",
+  "RUF",
+  "S",    # bandit security checks
+  "SIM",
+  "UP",
+  "W",
+]
+ignore = [
+  "D202",
+  "D203",
+  "D213",
+  "E501",
+  "PLR2004",
+  "PLR0913",
+  "RUF001", # en dash in event titles and Greek text are intentional
+  "RUF002", # Greek text in docstrings
+  "RUF003", # Greek text in comments
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D103", "PLR0913"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components", "homeassistant"]
+combine-as-imports = true
