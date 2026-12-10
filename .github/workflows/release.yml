@@ -1,0 +1,58 @@
+name: Release
+
+# Attaches gbl_calendar.zip to a GitHub release. HACS downloads this file (zip_release in hacs.json),
+# and GitHub counts the downloads of release files, which is what the download badges show.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach gbl_calendar.zip to (for example v0.1.0)"
+        required: true
+
+# Read-only by default; the one job that uploads the file asks for write access itself.
+permissions:
+  contents: read
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to attach the zip to the release (used only by the last step)
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: The tag looks like a version
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$TAG' is not a version tag such as v0.1.0"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+
+      - name: The manifest version matches the release tag
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('custom_components/gbl_calendar/manifest.json'))['version'])")
+          if [ "$version" != "${TAG#v}" ]; then
+            echo "::error::manifest.json says $version but the release tag is $TAG"
+            exit 1
+          fi
+
+      - name: Zip the integration
+        # HACS unpacks the zip into custom_components/gbl_calendar, so the files sit at the top of the zip
+        run: |
+          cd custom_components/gbl_calendar
+          zip -r -X ../../gbl_calendar.zip . -x "__pycache__/*" "*.pyc"
+          cd ../..
+          unzip -l gbl_calendar.zip
+
+      - name: Attach it to the release
+        # The only step that gets the write token; nothing from the repository is built or installed before it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" gbl_calendar.zip --clobber
