@@ -1,1 +1,4 @@
 pytest-homeassistant-custom-component==0.13.375
+# habluetooth 10 removed recover_adapter, which pytest-homeassistant-custom-component
+# 0.13.375 patches before every test. Remove this line once a newer test package is out.
+habluetooth<10
