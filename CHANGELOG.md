@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0
+
+- Greek Cup games, from the Hellenic Basketball Federation's results app
+  (apps.basket.gr). Pick **Greek Cup** in the games to include; it's on by
+  default for new calendars, and existing calendars can turn it on under
+  **Configure**.
+- Cup events have the venue, the round with its phase (for example
+  `Final (Phase 5)`), the score once played, and a link to the Cup's page.
+- The Cup is checked every 12 hours, and only when it's picked. If the
+  federation's app is down, league games keep updating and the cached Cup games
+  stay.
+- Diagnostics now include the Cup cache and any Cup errors.
+- The cached schedule is read again once after updating, to pick up the new
+  format.
+
 ## 0.1.0
 
 - First release.

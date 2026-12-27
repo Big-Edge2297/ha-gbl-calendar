@@ -20,7 +20,7 @@
           "name_language": "How team names are written in event titles.",
           "team_id": "The calendar shows this team's games of this season and the last one."
         },
-        "description": "Adds the games of a Stoiximan Greek Basketball League team to a calendar, with official tip-off times shown in your time zone.",
+        "description": "Adds the games of a Stoiximan Greek Basketball League team to a calendar, with official tip-off times shown in your time zone. Greek Cup games come from the Hellenic Basketball Federation.",
         "title": "Set up your GBL calendar"
       }
     }
@@ -60,7 +60,8 @@
       "options": {
         "league": "Regular season",
         "playoffs": "Playoffs",
-        "super_cup": "Super Cup"
+        "super_cup": "Super Cup",
+        "cup": "Greek Cup"
       }
     },
     "name_language": {

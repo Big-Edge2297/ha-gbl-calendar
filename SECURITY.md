@@ -25,8 +25,10 @@ advisory is published and you're credited unless you'd rather not be.
 To help you judge its risk:
 
 - It makes outgoing HTTPS requests to `www.esake.gr`, the official site of the
-  Stoiximan Greek Basketball League, to read the public schedule pages. No
-  account, API key or personal data is sent.
+  Stoiximan Greek Basketball League, to read the public schedule pages, and, if
+  you pick the Greek Cup, to `apps.basket.gr`, the Hellenic Basketball
+  Federation's public results app. No account, API key or personal data is
+  sent.
 - It reads those pages as text and never runs scripts from them.
 - It stores a copy of the schedule in Home Assistant's `.storage` folder so the
   calendar works offline.

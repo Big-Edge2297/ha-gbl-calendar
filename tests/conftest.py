@@ -26,6 +26,7 @@ CURRENT = "184645B9"  # Stoiximan GBL 2026-2027
 PREVIOUS = "44B80BEB"  # Stoiximan GBL 2025-2026
 
 INDEX_URL = re.compile(r"esake\.gr/el/action/EsakeResults")
+CUP_FIXTURES = FIXTURES / "cup"
 
 
 def team_url(championship: str) -> re.Pattern[str]:
@@ -49,9 +50,36 @@ def frozen_time(freezer) -> None:
     freezer.move_to("2026-12-10T09:00:00+00:00")
 
 
+def cup_season_url(season_id: int) -> re.Pattern[str]:
+    """Match the Cup page of one season on apps.basket.gr."""
+    return re.compile(
+        rf"apps\.basket\.gr/iframe/seasons/{season_id}/standings\?competition_id=8$"
+    )
+
+
+def mock_cup(aioclient_mock: AiohttpClientMocker) -> None:
+    """Serve the saved Cup pages of 2025-2026 (season 11) and 2026-2027 (12)."""
+    for path in sorted(CUP_FIXTURES.iterdir()):
+        text = path.read_text(encoding="utf-8")
+        kind, _, rest = path.stem.partition("_")
+        if kind == "season" and "_stage_" in rest:
+            season_id, _, stage_id = rest.partition("_stage_")
+            url = re.compile(
+                rf"apps\.basket\.gr/iframe/seasons/{season_id}/standings"
+                rf"\?competition_id=8&competition_season_stage_id={stage_id}$"
+            )
+        elif kind == "season":
+            url = cup_season_url(int(rest))
+        elif kind == "group":
+            url = re.compile(rf"apps\.basket\.gr/iframe/groups/{rest}/standings$")
+        else:
+            url = re.compile(rf"apps\.basket\.gr/iframe/matchweeks/{rest}/matches$")
+        aioclient_mock.get(url, text=text)
+
+
 @pytest.fixture
 def mock_esake(aioclient_mock: AiohttpClientMocker) -> Generator[AiohttpClientMocker]:
-    """Serve the saved results page and Olympiacos's two seasons."""
+    """Serve the saved esake.gr pages for Olympiacos and the saved Cup pages."""
     aioclient_mock.get(INDEX_URL, text=fixture("results_index.html"))
     aioclient_mock.get(
         team_url(CURRENT), text=fixture("team_olympiacos_2026_2027.html")
@@ -59,6 +87,7 @@ def mock_esake(aioclient_mock: AiohttpClientMocker) -> Generator[AiohttpClientMo
     aioclient_mock.get(
         team_url(PREVIOUS), text=fixture("team_olympiacos_2025_2026.html")
     )
+    mock_cup(aioclient_mock)
     yield aioclient_mock
 
 

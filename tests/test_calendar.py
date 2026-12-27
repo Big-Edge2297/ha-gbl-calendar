@@ -24,7 +24,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
-from .conftest import CURRENT, INDEX_URL, PREVIOUS, fixture, team_url
+from .conftest import CURRENT, INDEX_URL, PREVIOUS, fixture, mock_cup, team_url
 
 ENTITY_ID = "calendar.olympiacos_gbl"
 
@@ -179,6 +179,7 @@ async def test_cache_survives_an_outage(
     aioclient_mock.get(
         team_url(PREVIOUS), text=fixture("team_olympiacos_2025_2026.html")
     )
+    mock_cup(aioclient_mock)
     await _setup(hass, config_entry)
     assert await hass.config_entries.async_unload(config_entry.entry_id)
     await hass.async_block_till_done()
@@ -210,6 +211,7 @@ async def test_partial_outage_keeps_cached_season(
     aioclient_mock.get(
         team_url(PREVIOUS), text=fixture("team_olympiacos_2025_2026.html")
     )
+    mock_cup(aioclient_mock)
     await _setup(hass, config_entry)
     coordinator = config_entry.runtime_data
 
@@ -220,7 +222,7 @@ async def test_partial_outage_keeps_cached_season(
 
     assert coordinator.last_update_success
     assert coordinator.failed_seasons == ["2026-2027"]
-    assert len(coordinator.data) == 28 + 33
+    assert len(coordinator.data) == 28 + 33 + 3
 
 
 async def test_no_cache_and_no_connection_fails(
@@ -255,7 +257,7 @@ async def test_old_parser_cache_is_refetched(
     }
     await _setup(hass, config_entry)
     assert _calls(mock_esake, PREVIOUS) == 1
-    assert len(config_entry.runtime_data.data) == 28 + 33
+    assert len(config_entry.runtime_data.data) == 28 + 33 + 3
 
 
 async def test_unreadable_cached_games_are_skipped(
@@ -293,9 +295,14 @@ async def test_diagnostics(
         "league": 50,
         "super_cup": 2,
         "playoffs": 9,
+        "cup": 3,
     }
     assert diagnostics["games_without_time"] == 13
     assert diagnostics["failed_seasons"] == []
+    assert diagnostics["cup_enabled"] is True
+    assert diagnostics["cached_cup_seasons"] == {"2026-2027": 0, "2025-2026": 3}
+    assert diagnostics["failed_cup_seasons"] == []
+    assert diagnostics["cup_last_fetched"] is not None
 
 
 async def test_options_change_reloads(

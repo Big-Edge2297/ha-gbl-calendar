@@ -15,15 +15,15 @@
 </p>
 
 **GBL Basketball Calendar** puts your team's Stoiximan Greek Basketball League
-games into a local Home Assistant calendar: the regular season, the playoffs and
-the Super Cup. Pick a team, for example Olympiacos, and every game shows up with
+games into a local Home Assistant calendar: the regular season, the playoffs, the
+Super Cup and the Greek Cup. Pick a team, for example Olympiacos, and every game shows up with
 its official tip-off time in your own time zone, the arena and the TV channel.
 Once a game is over, the final score appears in the title.
 
 ## ✨ Features
 
 - 🏀 **Pick your team** from this season's teams
-- ✅ **Pick your games**: regular season, playoffs and Super Cup, in any combination
+- ✅ **Pick your games**: regular season, playoffs, Super Cup and Greek Cup, in any combination
 - 🕒 **Your time zone**: official tip-off times from the league, shown in local time
 - 📺 **Arena and TV channel** on every game, and a link to the game page
 - 🏆 **Final scores** in the event title once a game is played
@@ -77,6 +77,7 @@ Or go to **Settings → Devices & services → Add integration** and search for
 | Regular season | Every round of the regular season |
 | Playoffs | Quarter-finals, semi-finals and finals, as soon as they're scheduled |
 | Super Cup | The pre-season Super Cup, if your team plays in it |
+| Greek Cup | Your team's Greek Cup games, from the federation's results app |
 | Team names | English (`Olympiacos`) or Greek as on esake.gr (`ΟΛΥΜΠΙΑΚΟΣ`) |
 
 The calendar is named after the team, for example **Olympiacos GBL**. To change
@@ -152,24 +153,47 @@ Or add the built-in **Calendar card** to see the whole season.
 <details>
 <summary><b>Where does the data come from?</b></summary>
 
-From [esake.gr](https://www.esake.gr), the official site of the Stoiximan Greek
+League games, playoffs and the Super Cup come from
+[esake.gr](https://www.esake.gr), the official site of the Stoiximan Greek
 Basketball League. There is no public API, so the integration reads your team's
 schedule page, which lists every game of the season with its date, tip-off time,
 arena, TV channel and score. That's one request every 6 hours, plus one for the
-list of seasons. Last season is read once and then kept.
+list of seasons.
 
-Times on esake.gr are Greek local time. The integration converts them, including
-the switch between summer and winter time.
+Greek Cup games come from the Hellenic Basketball Federation's results app
+([apps.basket.gr](https://apps.basket.gr/iframe/seasons/12/standings?competition_id=8)),
+because the Cup is run by the federation, not the league. Reading the whole Cup
+takes 10 to 25 small requests, so it's checked every 12 hours, and only if you
+picked the Greek Cup.
+
+Last season is read once and then kept. All times are published in Greek local
+time; the integration converts them, including the switch between summer and
+winter time.
 </details>
 
 <details>
-<summary><b>What about the Greek Cup and friendlies?</b></summary>
+<summary><b>How does the Greek Cup work?</b></summary>
 
-Not yet. The Greek Cup is run by the Hellenic Basketball Federation, not by the
-league, so its games aren't on esake.gr. Support is planned once a reliable
-source from the federation is in place. Pre-season friendlies aren't published
-in one place: each club announces its own, so there's no dependable source for
-them.
+The federation adds each phase of the Cup to its results app when it's drawn.
+The early phases are for lower-division clubs. In 2025-26 the GBL teams joined in
+January and the Final 8 was played in February. Your team's Cup games appear in the
+calendar within 12 hours of being published, with no update needed.
+
+The federation's app has no team ids, only names such as `ΟΛΥΜΠΙΑΚΟΣ ΚΑΕ`, so
+the integration recognises GBL teams by name. Cup rounds also name their phase,
+for example `Final (Phase 5)`, because each phase has its own rounds. There's no
+TV channel for Cup games, and the link goes to the Cup's page rather than a game
+page.
+
+If the federation's app is down, the league games keep updating and the last
+Cup games stay in the calendar.
+</details>
+
+<details>
+<summary><b>What about friendlies?</b></summary>
+
+Pre-season friendlies aren't published in one place: each club announces its
+own, so there's no dependable source for them.
 </details>
 
 <details>
@@ -191,8 +215,8 @@ season, its calendar simply has no new games.
 <details>
 <summary><b>A game was moved. When will my calendar update?</b></summary>
 
-Within 6 hours of the change appearing on esake.gr. To update right away, open
-the integration and select **⋮ → Reload**.
+Within 6 hours of the change appearing on esake.gr, or 12 hours for the Greek
+Cup. To update right away, open the integration and select **⋮ → Reload**.
 </details>
 
 ## 🛠️ Development
@@ -204,9 +228,10 @@ pytest            # tests with coverage
 ruff check . && ruff format --check .
 ```
 
-The tests run against real esake.gr pages saved in `tests/fixtures`. If the site
-changes, save the new pages there and update the parser in
-`custom_components/gbl_calendar/api.py`.
+The tests run against real esake.gr pages saved in `tests/fixtures`, and real
+Greek Cup pages from apps.basket.gr in `tests/fixtures/cup`. If a site changes,
+save the new pages there and update the parser in
+`custom_components/gbl_calendar/api.py` (esake.gr) or `cup.py` (Greek Cup).
 
 Each push and pull request runs hassfest, the Marketplace (HACS) validation,
 Ruff, the tests and CodeQL. Dependabot keeps GitHub Actions
@@ -226,8 +251,9 @@ vulnerability.
 
 This is an unofficial project and isn't associated in any way with the Hellenic
 Basketball Clubs Association (ΕΣΑΚΕ), the Stoiximan Greek Basketball League or its
-clubs. Stoiximan GBL and the team names are trade marks of their owners. Schedule
-data comes from esake.gr.
+clubs, or with the Hellenic Basketball Federation (ΕΟΚ). Stoiximan GBL and the team
+names are trade marks of their owners. Schedule data comes from esake.gr and
+basket.gr.
 
 ## 📄 License
 

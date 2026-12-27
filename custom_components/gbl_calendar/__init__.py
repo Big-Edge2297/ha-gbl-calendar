@@ -10,14 +10,17 @@ from homeassistant.helpers.storage import Store
 from .api import GblClient
 from .const import DOMAIN, STORAGE_VERSION
 from .coordinator import GblCalendarConfigEntry, GblCalendarCoordinator
+from .cup import CupClient
 
 PLATFORMS: list[Platform] = [Platform.CALENDAR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GblCalendarConfigEntry) -> bool:
     """Set up GBL Basketball Calendar from a config entry."""
-    client = GblClient(async_get_clientsession(hass))
-    coordinator = GblCalendarCoordinator(hass, entry, client)
+    session = async_get_clientsession(hass)
+    coordinator = GblCalendarCoordinator(
+        hass, entry, GblClient(session), CupClient(session)
+    )
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 

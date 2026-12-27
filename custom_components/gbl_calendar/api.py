@@ -43,7 +43,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 # Bump when the parsed format changes, so cached seasons are fetched again.
-PARSER_VERSION = 1
+PARSER_VERSION = 2
 
 _TIME_ZONE = ZoneInfo(LEAGUE_TIME_ZONE)
 
@@ -68,6 +68,20 @@ _MONTHS: tuple[tuple[str, int], ...] = (
 
 # esake.gr sometimes types Latin capitals inside Greek words ("ΠAΟΚ").
 _LATIN_LOOKALIKES = frozenset("ABEHIKMNOPTXYZ")
+_WORD = re.compile(r"[^\W_]+")
+# "Γ' ΦΑΣΗ", "A' ΦΑΣΗ" (Latin A) or "Γ' ΦΑΣΗ - UNICEF TROPHY", accents removed.
+_PHASE = re.compile(r"^\s*(ΣΤ|\S)\s*['΄’`]?\s*(ΦΑΣΗ)(\s*-.*)?$")
+_PHASE_NUMBERS = {"Α": 1, "Β": 2, "Γ": 3, "Δ": 4, "Ε": 5, "ΣΤ": 6, "Ζ": 7, "Η": 8}
+
+# Greek Cup knockout rounds, matched against the start of the normalized
+# round name ("ΠΡΟΗΜΙΤΕΛΙΚΟΙ ΑΓΩΝΕΣ" -> quarter-finals).
+_KNOCKOUT_ROUNDS: tuple[tuple[str, str], ...] = (
+    ("ΟΓΔΟΟΤΕΛ", "Round of 16"),
+    ("ΠΡΟΗΜΙΤΕΛ", "Quarter-finals"),
+    ("ΗΜΙΤΕΛ", "Semi-finals"),
+    ("ΜΙΚΡΟΣ ΤΕΛΙΚ", "Third place"),
+    ("ΤΕΛΙΚ", "Final"),
+)
 _LATIN_TO_GREEK = str.maketrans("ABEHIKMNOPTXYZ", "ΑΒΕΗΙΚΜΝΟΡΤΧΥΖ")
 
 _GAME_SPLIT = re.compile(r'<div class="esake-program-game">')
@@ -168,6 +182,11 @@ class GblGame:
     away_name: str
     home_score: int | None = None
     away_score: int | None = None
+    # Games with no page on esake.gr (the Greek Cup) link somewhere else.
+    link: str = ""
+    # The Greek Cup is played in phases ("Γ' ΦΑΣΗ - FINAL 4"), each with its
+    # own rounds, so its round names need the phase to make sense.
+    phase: str = ""
 
     @property
     def all_day(self) -> bool:
@@ -193,12 +212,23 @@ class GblGame:
 
     @property
     def url(self) -> str:
-        """Return the link to the game's page on esake.gr."""
+        """Return the link to the game's page."""
+        if self.link:
+            return self.link
         return f"{BASE_URL}{GAME_PATH}?idgame={self.game_id}&mode=3"
 
     @property
     def round_name(self) -> str:
-        """Return the round in English, e.g. "Round 10" or "Semi-finals, game 2"."""
+        """Return the round in English, e.g. "Round 10" or "Semi-finals, game 2".
+
+        Greek Cup rounds also name their phase: "Final (Phase 5)".
+        """
+        name = self._plain_round_name()
+        phase = phase_name(self.phase)
+        return f"{name} ({phase})" if phase else name
+
+    def _plain_round_name(self) -> str:
+        """Return the round in English, without the Cup phase."""
         match = _ROUND.search(self.round_label)
         if match:
             return f"Round {int(match.group(1))}"
@@ -206,6 +236,10 @@ class GblGame:
         if match:
             stage = PLAYOFF_ROUNDS[match.group(1).upper()]
             return f"{stage}, game {int(match.group(2))}"
+        label = " ".join(normalize_words(self.round_label))
+        for prefix, name in _KNOCKOUT_ROUNDS:
+            if label.startswith(prefix):
+                return name
         return self.round_label
 
     def home_display(self, language: NameLanguage) -> str:
@@ -277,7 +311,7 @@ def game_sort_key(game: GblGame) -> tuple[datetime, str]:
     return start, game.game_id
 
 
-def _text(fragment: str) -> str:
+def html_text(fragment: str) -> str:
     """Strip tags and squeeze whitespace from an HTML fragment."""
     text = re.sub(r"<br\s*/?>", " ", fragment)
     text = re.sub(r"<[^>]+>", "", text)
@@ -291,7 +325,7 @@ def clean_team_name(raw: str) -> str:
     stylised names such as "ΦALCONS" are left alone.
     """
     words = []
-    for word in _text(raw).split():
+    for word in html_text(raw).split():
         latin = {char for char in word if "A" <= char <= "Z"}
         greek = any("Ͱ" <= char <= "Ͽ" for char in word)
         fixable = greek and latin and latin <= _LATIN_LOOKALIKES
@@ -299,13 +333,46 @@ def clean_team_name(raw: str) -> str:
     return " ".join(words)
 
 
-def _month(name: str) -> int | None:
-    """Return the month number for a Greek month abbreviation."""
-    plain = "".join(
+def _strip_accents(text: str) -> str:
+    """Return upper-case text without accents ("Παναθηναϊκός" -> "ΠΑΝΑΘΗΝΑΙΚΟΣ")."""
+    return "".join(
         char
-        for char in unicodedata.normalize("NFD", name.upper())
+        for char in unicodedata.normalize("NFD", text.upper())
         if not unicodedata.combining(char)
     )
+
+
+def normalize_words(text: str) -> list[str]:
+    """Split a name into comparable words.
+
+    Words are upper-case and accent-free, dots are dropped so "Π.Α.Ο.Κ" reads
+    "ΠΑΟΚ", and Latin words that only use letters that look Greek ("KAE") are
+    written in Greek.
+    """
+    words = []
+    for word in _WORD.findall(_strip_accents(html_text(text)).replace(".", "")):
+        latin = {char for char in word if "A" <= char <= "Z"}
+        lookalike = latin and latin <= _LATIN_LOOKALIKES
+        words.append(word.translate(_LATIN_TO_GREEK) if lookalike else word)
+    return words
+
+
+def phase_name(raw: str) -> str:
+    """Return a Cup phase in English: "Γ' ΦΑΣΗ - FINAL 4" -> "Phase 3 – FINAL 4"."""
+    text = html_text(raw)
+    found = _PHASE.match(_strip_accents(text))
+    if not found:
+        return text
+    number = _PHASE_NUMBERS.get(found.group(1).translate(_LATIN_TO_GREEK))
+    if number is None:
+        return text
+    extra = (found.group(3) or "").strip(" -–")
+    return f"Phase {number} – {extra}" if extra else f"Phase {number}"
+
+
+def _month(name: str) -> int | None:
+    """Return the month number for a Greek month abbreviation."""
+    plain = _strip_accents(name)
     for prefix, number in _MONTHS:
         if plain.startswith(prefix):
             return number
@@ -358,7 +425,7 @@ def _parse_block(block: str, season: Season) -> GblGame | None:
     """Parse one game block from a schedule page."""
     game_id = _GAME_ID.search(block)
     heading = _HEADING.search(block)
-    info = {icon: _text(value) for icon, value in _INFO.findall(block)}
+    info = {icon: html_text(value) for icon, value in _INFO.findall(block)}
     score_at = block.find("esake-program-game-final-score")
     if not game_id or not heading or "clock" not in info or score_at < 0:
         return None
@@ -373,11 +440,11 @@ def _parse_block(block: str, season: Season) -> GblGame | None:
         return None
 
     home_score = away_score = None
-    score = _SCORE.search(_text(middle.group(1))) if middle else None
+    score = _SCORE.search(html_text(middle.group(1))) if middle else None
     if score:
         home_score, away_score = int(score.group(1)), int(score.group(2))
 
-    round_label = _text(heading.group(1))
+    round_label = html_text(heading.group(1))
     competition = (
         Competition.LEAGUE if _ROUND.search(round_label) else Competition.PLAYOFFS
     )
@@ -449,7 +516,7 @@ def _select_options(html: str, name: str) -> list[tuple[str, str]]:
     if not select:
         return []
     return [
-        (value.strip(), _text(label))
+        (value.strip(), html_text(label))
         for value, label in _OPTION.findall(select.group(1))
         if value.strip()
     ]
