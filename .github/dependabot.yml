@@ -21,3 +21,7 @@ updates:
     groups:
       dev-dependencies:
         patterns: ["*"]
+    # habluetooth is pinned on purpose in requirements_test.txt until a newer
+    # pytest-homeassistant-custom-component supports it. Remove this with the pin.
+    ignore:
+      - dependency-name: habluetooth
